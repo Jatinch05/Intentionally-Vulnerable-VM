@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureVault CTF Challenge</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #00ff00;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            padding: 30px 0;
+            border-bottom: 2px solid #00ff00;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            text-shadow: 0 0 10px #00ff00;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 5px #00ff00, 0 0 10px #00ff00; }
+            to { text-shadow: 0 0 10px #00ff00, 0 0 20px #00ff00, 0 0 30px #00ff00; }
+        }
+
+        .intro-text {
+            background: rgba(0, 255, 0, 0.1);
+            border: 1px solid #00ff00;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+            line-height: 1.6;
+        }
+
+        .intro-text strong {
+            color: #00ffff;
+        }
+
+        .challenge {
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid #00ff00;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .challenge:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(0, 255, 0, 0.3);
+        }
+
+        .challenge.locked {
+            opacity: 0.6;
+            border-color: #666;
+            color: #666;
+        }
+
+        .challenge.completed {
+            border-color: #00ffff;
+            background: rgba(0, 255, 255, 0.1);
+        }
+
+        .challenge-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .challenge-number {
+            font-size: 1.5em;
+            color: #00ffff;
+            font-weight: bold;
+        }
+
+        .challenge-title {
+            font-size: 1.3em;
+            margin-bottom: 10px;
+            color: #00ff00;
+        }
+
+        .challenge-description {
+            color: #ccc;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .challenge-input {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 1em;
+            border-radius: 5px;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+        }
+
+        button {
+            background: #00ff00;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #00ffff;
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+
+        button:disabled {
+            background: #666;
+            cursor: not-allowed;
+        }
+
+        .hint-button {
+            background: #ff9900;
+            color: #000;
+            padding: 8px 15px;
+            font-size: 0.9em;
+        }
+
+        .hint-button:hover {
+            background: #ffbb00;
+        }
+
+        .hint-box {
+            display: none;
+            background: rgba(255, 153, 0, 0.2);
+            border: 1px solid #ff9900;
+            border-radius: 5px;
+            padding: 15px;
+            margin-top: 10px;
+            color: #ffbb00;
+        }
+
+        .hint-box.show {
+            display: block;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+
+        .status.locked {
+            background: #666;
+            color: #ccc;
+        }
+
+        .status.unlocked {
+            background: #00ff00;
+            color: #000;
+        }
+
+        .status.completed {
+            background: #00ffff;
+            color: #000;
+        }
+
+        .message {
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .message.success {
+            background: rgba(0, 255, 0, 0.2);
+            border: 1px solid #00ff00;
+            color: #00ff00;
+        }
+
+        .message.error {
+            background: rgba(255, 0, 0, 0.2);
+            border: 1px solid #ff0000;
+            color: #ff0000;
+        }
+
+        .progress-bar {
+            background: rgba(0, 0, 0, 0.5);
+            height: 30px;
+            border-radius: 15px;
+            margin: 20px 0;
+            border: 1px solid #00ff00;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, #00ff00, #00ffff);
+            height: 100%;
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #000;
+            font-weight: bold;
+        }
+
+        .final-message {
+            display: none;
+            text-align: center;
+            padding: 40px;
+            background: rgba(0, 255, 255, 0.2);
+            border: 2px solid #00ffff;
+            border-radius: 10px;
+            margin-top: 30px;
+        }
+
+        .final-message h2 {
+            font-size: 2em;
+            color: #00ffff;
+            margin-bottom: 20px;
+            animation: glow 1s ease-in-out infinite alternate;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1> Damn vulnerable VM  </h1>
+            <p style="margin-top: 10px; color: #00ffff;"> VAPT Project</p>
+        </div>
+
+        <div class="intro-text">
+            <strong>Mission Briefing:</strong><br><br>
+            You scanned the house and found the doors — one of them listens on <strong>2049</strong>. The key isn't locked behind a door requiring judgment; it's sitting in an open drawer. Inspect the drawers (NFS exports).
+            <br><br>
+            Complete all challenges to reach the final flag. Each challenge unlocks the next.
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress" style="width: 0%;">0%</div>
+        </div>
+
+        <!-- Challenge 1 -->
+        <div class="challenge" id="challenge1" data-answer="labuser">
+            <div class="challenge-header">
+                <div class="challenge-number">Challenge 1</div>
+                <div class="status unlocked">UNLOCKED</div>
+            </div>
+            <div class="challenge-title">🗂️ NFS Discovery - Find the Username</div>
+            <div class="challenge-description">
+                Mount the NFS share and extract the hidden username from one of the images using steganography techniques.
+            </div>
+            <button class="hint-button" onclick="toggleHint('hint1')"> Show Hint</button>
+            <div class="hint-box" id="hint1">
+                <strong>Hint:</strong> Use <code>showmount -e &lt;target_ip&gt;</code> to find NFS exports, then mount it with <code>mount -t nfs</code>. Look for images and use <code>steghide extract</code> or <code>strings</code> command.
+            </div>
+            <div class="challenge-input">
+                <input type="text" id="input1" placeholder="Enter the username..." autocomplete="off">
+                <button onclick="checkAnswer(1)">Submit</button>
+            </div>
+            <div class="message" id="message1"></div>
+        </div>
+
+        <!-- Challenge 2 -->
+        <div class="challenge locked" id="challenge2" data-answer="onlyfans">
+            <div class="challenge-header">
+                <div class="challenge-number">Challenge 2</div>
+                <div class="status locked">LOCKED</div>
+            </div>
+            <div class="challenge-title">️ Steganography - Find the Password</div>
+            <div class="challenge-description">
+                Extract the hidden password from the image named  as passoword  in the NFS share.
+            </div>
+            <button class="hint-button" onclick="toggleHint('hint2')" disabled>💡 Show Hint</button>
+            <div class="hint-box" id="hint2">
+                <strong>Hint:</strong> Try using <code>steghide extract -sf password.png</code> or check metadata with <code>exiftool</code>. Sometimes the password might be embedded without encryption.
+            </div>
+            <div class="challenge-input">
+                <input type="text" id="input2" placeholder="Locked - Complete Challenge 1" disabled>
+                <button onclick="checkAnswer(2)" disabled>Submit</button>
+            </div>
+            <div class="message" id="message2"></div>
+        </div>
+
+        <!-- Challenge 3 -->
+        <div class="challenge locked" id="challenge3" data-answer="test123">
+            <div class="challenge-header">
+                <div class="challenge-number">Challenge 3</div>
+                <div class="status locked">LOCKED</div>
+            </div>
+            <div class="challenge-title">🔓 SMB & Password Cracking - FTP Access</div>
+            <div class="challenge-description">
+                Use the credentials to access the SecureShare SMB. Find the FTP password  and crack it using Hydra. Format: test{3 digits}
+            </div>
+            <button class="hint-button" onclick="toggleHint('hint3')" disabled>💡 Show Hint</button>
+            <div class="hint-box" id="hint3">
+                <strong>Hint:</strong> Connect with <code>smbclient //&lt;target_ip&gt;/SecureShare -U username</code>. Generate a wordlist for test000-test999 and use <code>hydra -l username -P wordlist.txt ftp://&lt;target_ip&gt;</code>.
+            </div>
+            <div class="challenge-input">
+                <input type="text" id="input3" placeholder="Locked - Complete Challenge 2" disabled>
+                <button onclick="checkAnswer(3)" disabled>Submit</button>
+            </div>
+            <div class="message" id="message3"></div>
+        </div>
+
+        <!-- Challenge 4 -->
+        <div class="challenge locked" id="challenge4" data-answer="flag{I_Love_spiderman}">
+            <div class="challenge-header">
+                <div class="challenge-number">Challenge 4</div>
+                <div class="status locked">LOCKED</div>
+            </div>
+            <div class="challenge-title">FTP Exploitation - User Flag</div>
+            <div class="challenge-description">
+                Login to FTP and exploit the command injection vulnerability to read the user flag from /home/{USERNAME}/user_flag.txt
+            </div>
+            <button class="hint-button" onclick="toggleHint('hint4')" disabled>Show Hint</button>
+            <div class="hint-box" id="hint4">
+                <strong>Hint:</strong> The FTP server doesn't properly sanitize input. Try using semicolons or && operators in FTP commands like <code>get test.txt; cat /home/{USERNAME}/userflag.txt</code>.
+            </div>
+            <div class="challenge-input">
+                <input type="text" id="input4" placeholder="Locked - Complete Challenge 3" disabled>
+                <button onclick="checkAnswer(4)" disabled>Submit</button>
+            </div>
+            <div class="message" id="message4"></div>
+        </div>
+
+        <!-- Challenge 5 -->
+        <div class="challenge locked" id="challenge5" data-answer="/usr/local/bin/backup_tool">
+            <div class="challenge-header">
+                <div class="challenge-number">Challenge 5</div>
+                <div class="status locked">LOCKED</div>
+            </div>
+            <div class="challenge-title">🔍 SUID Binary Discovery</div>
+            <div class="challenge-description">
+                Use the FTP command injection to find a custom SUID binary that can be exploited for privilege escalation. What is the full path?
+            </div>
+            <button class="hint-button" onclick="toggleHint('hint5')" disabled>Show Hint</button>
+            <div class="hint-box" id="hint5">
+                <strong>Hint:</strong> Search for SUID binaries using <code>find / -perm -4000 -type f 2>/dev/null</code>. Look for unusual binaries in /usr/local/bin/.
+            </div>
+            <div class="challenge-input">
+                <input type="text" id="input5" placeholder="Locked - Complete Challenge 4" disabled>
+                <button onclick="checkAnswer(5)" disabled>Submit</button>
+            </div>
+            <div class="message" id="message5"></div>
+        </div>
+
+        <!-- Challenge 6 -->
+        <div class="challenge locked" id="challenge6" data-answer="CTF{Raghav_prem_jatin_sasaank}">
+            <div class="challenge-header">
+                <div class="challenge-number">Challenge 6</div>
+                <div class="status locked">LOCKED</div>
+            </div>
+            <div class="challenge-title">ROOT FLAG - Final Challenge</div>
+            <div class="challenge-description">
+                Exploit the SUID binary to extract root's SSH private key, login via SSH, and retrieve the root flag from /root/root_flag.txt
+            </div>
+            <button class="hint-button" onclick="toggleHint('hint6')" disabled> Show Hint</button>
+            <div class="hint-box" id="hint6">
+                <strong>Hint:</strong> The backup_tool is vulnerable to command injection. Use payload like <code>test; cat /root/.ssh/id_rsa > /tmp/key.txt</code> then download via FTP and SSH as root.
+            </div>
+            <div class="challenge-input">
+                <input type="text" id="input6" placeholder="Locked - Complete Challenge 5" disabled>
+                <button onclick="checkAnswer(6)" disabled>Submit</button>
+            </div>
+            <div class="message" id="message6"></div>
+        </div>
+
+        <div class="final-message" id="finalMessage">
+            <h2>CONGRATULATIONS! </h2>
+            <p style="font-size: 1.3em; color: #00ff00; margin-top: 20px;">
+                You have successfully completed all challenges and achieved root access!
+            </p>
+            <p>Best Regards from: Raghavendra, Prem, Jatin, Sasaank </p>
+        </div>
+    </div>
+
+    <script>
+        let completedChallenges = 0;
+        const totalChallenges = 6;
+
+        function updateProgress() {
+            const percentage = (completedChallenges / totalChallenges) * 100;
+            document.getElementById('progress').style.width = percentage + '%';
+            document.getElementById('progress').textContent = Math.round(percentage) + '%';
+        }
+
+        function toggleHint(hintId) {
+            const hintBox = document.getElementById(hintId);
+            hintBox.classList.toggle('show');
+        }
+
+        function checkAnswer(challengeNum) {
+            const challenge = document.getElementById('challenge' + challengeNum);
+            const input = document.getElementById('input' + challengeNum);
+            const message = document.getElementById('message' + challengeNum);
+            const correctAnswer = challenge.getAttribute('data-answer');
+
+            if (input.value.trim() === correctAnswer) {
+                message.textContent = '✓ Correct! Challenge completed!';
+                message.className = 'message success';
+                message.style.display = 'block';
+                
+                challenge.classList.remove('locked');
+                challenge.classList.add('completed');
+                challenge.querySelector('.status').textContent = 'COMPLETED';
+                challenge.querySelector('.status').className = 'status completed';
+                
+                input.disabled = true;
+                challenge.querySelector('button[onclick^="checkAnswer"]').disabled = true;
+
+                completedChallenges++;
+                updateProgress();
+
+                // Unlock next challenge
+                if (challengeNum < totalChallenges) {
+                    const nextChallenge = document.getElementById('challenge' + (challengeNum + 1));
+                    nextChallenge.classList.remove('locked');
+                    nextChallenge.querySelector('.status').textContent = 'UNLOCKED';
+                    nextChallenge.querySelector('.status').className = 'status unlocked';
+                    nextChallenge.querySelector('input').disabled = false;
+                    nextChallenge.querySelector('input').placeholder = 'Enter your answer...';
+                    nextChallenge.querySelector('button[onclick^="checkAnswer"]').disabled = false;
+                    nextChallenge.querySelector('.hint-button').disabled = false;
+                }
+
+                // Show final message if all completed
+                if (completedChallenges === totalChallenges) {
+                    setTimeout(() => {
+                        document.getElementById('finalMessage').style.display = 'block';
+                        document.getElementById('finalMessage').scrollIntoView({ behavior: 'smooth' });
+                    }, 1000);
+                }
+            } else {
+                message.textContent = '✗ Incorrect answer. Try again!';
+                message.className = 'message error';
+                message.style.display = 'block';
+            }
+        }
+
+        // Allow Enter key to submit
+        for (let i = 1; i <= totalChallenges; i++) {
+            document.getElementById('input' + i).addEventListener('keypress', function(e) {
+                if (e.key === 'Enter' && !this.disabled) {
+                    checkAnswer(i);
+                }
+            });
+        }
+    </script>
+</body>
+</html>
